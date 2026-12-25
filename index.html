@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cloud painting</title>
-<meta name="claude:search" content="A sky painting game. You drag to paint volumetric clouds over a sea with a lighthouse, a forest, a meadow or a palm beach; going over a spot makes a cloud thicker and eventually rainy. Time can follow the real local sun. Rain ripples the sea, shakes the trees and brings up flowers, and wind moves the clouds. Birds and shooting stars pass now and then. A slider moves the time of day, which changes the light and the shape of the clouds, from dawn mist to noon billows, sunset streaks and moonlight in any moon phase. Also known as a cloud sandbox, sky simulator or relaxing painting toy.">
+<meta name="claude:search" content="A sky painting game. You drag to paint volumetric clouds over a sea with a lighthouse, a forest, a meadow or a palm beach; going over a spot makes a cloud thicker and eventually rainy. Live mode follows the real time, moon and weather. Rain ripples the sea, shakes the trees and brings up flowers, and wind moves the clouds. Birds and shooting stars pass now and then. A slider moves the time of day, which changes the light and the shape of the clouds, from dawn mist to noon billows, sunset streaks and moonlight in any moon phase. Also known as a cloud sandbox or sky simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700&display=swap">
 <style>
@@ -37,7 +37,15 @@ input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff
 #clock b,#clock small{display:block}#clock small{font-size:13px}#clock small:empty{display:none}
 #moon svg,#moons svg{width:26px;height:26px;stroke:none;display:block}
 #moons{position:absolute;right:0;bottom:calc(100% + 8px);width:min(430px,100%);padding:10px;background:rgba(16,24,44,.86);border-radius:18px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
-#moons[hidden]{display:none}#moons p{grid-column:1/-1;margin:0;padding:2px 6px 4px;font-size:15px}
+#moons[hidden],#livebox[hidden]{display:none}
+#livebox{position:absolute;right:0;bottom:calc(100% + 8px);width:min(360px,100%);max-height:calc(100vh - 200px);overflow:auto;padding:10px 14px;background:rgba(16,24,44,.92);border-radius:18px;display:grid}
+#livebox label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}#livebox input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:#ffb545}
+#livebox p{margin:0;font-size:14px;line-height:1.35}#livebox a{color:var(--sun)}#livebox form{display:flex;gap:8px;margin:8px 0}
+#city{flex:1;font:inherit;color:#14203c;background:#fff;border:0;border-radius:12px;min-height:44px;padding:0 12px}
+#livebox button{background:rgba(255,255,255,.14)}#found{display:grid;gap:4px}#found button{justify-content:flex-start;white-space:normal;text-align:left}
+#off{margin-top:10px}
+#facts{position:fixed;left:20px;top:44px;margin:0;pointer-events:none;text-shadow:0 1px 8px rgba(10,20,40,.8);white-space:pre-line}#facts:empty{display:none}
+.told #hint{display:none}.bare #facts{top:14px}#moons p{grid-column:1/-1;margin:0;padding:2px 6px 4px;font-size:15px}
 #moons button{padding:0}#moons .real{grid-column:1/-1}#moons button[aria-pressed=true]:not(.real){background:rgba(255,255,255,.3)}
 #show{position:fixed;right:14px;top:12px;background:var(--panel)}
 #world{position:fixed;right:146px;top:12px;display:flex;align-items:center;background:var(--panel);border-radius:14px}
@@ -45,9 +53,9 @@ input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff
 .bare h1,.bare #hint,.bare #dock,.bare #world{display:none}
 .bare #show{color:#fff;text-shadow:0 1px 8px rgba(10,20,40,.8)}
 #fail{position:fixed;inset:0;display:none;place-content:center;padding:24px;text-align:center}
-@media(max-width:940px){#hint{top:66px;max-width:min(30em,calc(100% - 40px))}}
+@media(max-width:940px){#facts{top:66px}#hint{top:66px;max-width:min(30em,calc(100% - 40px))}}
 @media(max-width:480px){#moons{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:800px){.tools .opt span{display:none}#hint{top:122px}#world{left:12px;right:12px;top:66px}#world label{flex:1}#wind{flex:1;width:0}}
+@media(max-width:800px){.tools .opt span{display:none}#hint{top:122px}#facts{top:122px}#world{left:12px;right:12px;top:66px}#world label{flex:1}#wind{flex:1;width:0}}
 @media(max-width:660px){
  .row.tools{flex-wrap:wrap}.sz{order:9;flex-basis:100%}.tools .opt span{display:none}.tools{gap:3px}.tools button{padding:0 9px}.gap{flex:1}#world button{padding:0 8px}#world label{padding:0 8px 0 6px}#world svg{display:block}#world span{display:none}[data-t] svg{display:none}
 }
@@ -66,8 +74,20 @@ input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff
  <button id="beach" data-s="3" aria-pressed="false">Beach</button>
  <label for="wind"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 13h16M6 18h9"/></svg><span>Wind</span><input id="wind" aria-label="Wind" type="range" min="0" max="1" step=".05" value="0"></label>
 </div>
+<p id="facts"></p>
 <button id="show" aria-pressed="false">Hide controls</button>
 <div id="dock">
+ <div id="livebox" role="group" aria-label="Live settings" hidden>
+  <p id="sunsay">The sky is following the real sun.</p>
+  <label for="lmoon"><input type="checkbox" id="lmoon">Real moon</label>
+  <label for="lwx"><input type="checkbox" id="lwx">Real weather</label>
+  <label for="lfacts"><input type="checkbox" id="lfacts">Show time, weather and moon on screen</label>
+  <p id="wxsay" aria-live="polite"></p>
+  <form id="cityform"><input id="city" type="text" autocomplete="off" aria-label="City" placeholder="Change city"><button id="cityfind">Find</button></form>
+  <div id="found"></div>
+  <p>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, which receives the city's rough position.</p>
+  <button id="off" type="button">Turn Live off</button>
+ </div>
  <div id="moons" role="group" aria-label="Moon phase" hidden></div>
  <div class="row tools">
   <button id="puff" data-t="0" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M7 19a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.200a5 5 0 0 1-.5 9.800z"/></svg>Puff</button>
@@ -82,7 +102,7 @@ input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff
  <div class="row">
   <button id="play" aria-label="Play the day" aria-pressed="false"><svg viewBox="0 0 24 24"><path id="pi" d="M7 4.500v15l12-7.500z"/></svg></button>
   <input id="time" type="range" min="0" max="24" step=".01" aria-label="Time of day">
-  <button id="live" aria-pressed="false" title="Follow the real sun where you are">Live</button>
+  <button id="live" aria-pressed="false" aria-expanded="false" aria-controls="livebox" title="Follow the real sun, moon and weather">Live</button>
   <span id="clock"><b id="now"></b><small id="next"></small></span>
  </div>
 </div>
@@ -182,6 +202,8 @@ uniform vec2 uRes;uniform vec3 uTop,uHor,uDisc,uMoon,uLight,uHi;
 uniform float uT,uAsp,uH,uNight,uDay,uOff,uWind,uScene,uSway;
 out vec4 o;
 uniform vec2 uPhaseM; // moon phase: angle from new, share of the face that is lit
+uniform float uSnow,uSnowing,uFog,uVeil; // lying snow, falling snow, fog, overcast
+const vec3 WHITE=vec3(.78,.83,.90);
 uniform vec4 uBird[14],uStar;uniform float uBirds,uStarA;
 float h2(vec2 p){p=mod(p,289.);p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
@@ -206,7 +228,7 @@ vec3 sky(vec2 P){
     vec2 g=P*70.,id=floor(g);float r=h2(id);
     vec2 q=fract(g)-.5-(vec2(h2(id+3.),h2(id+9.))-.5)*.7;
     float s=smoothstep(.075*(.4+r),0.,length(q))*step(mix(.66,.8,uPhaseM.y),r)*mix(1.35,1.,uPhaseM.y);
-    c+=s*uNight*uNight*(1.-disc)*(.65+.35*sin(uT*1.4+r*90.))*vec3(.85,.92,1.)*smoothstep(0.,.25,t);
+    c+=s*uNight*uNight*(1.-uVeil)*(1.-disc)*(.65+.35*sin(uT*1.4+r*90.))*vec3(.85,.92,1.)*smoothstep(0.,.25,t);
     if(uStarA>.001){ // shooting star: a bright head (xy) and a tapering tail (zw)
       vec2 e=uStar.zw-uStar.xy,v=P-uStar.xy;float u=clamp(dot(v,e)/max(dot(e,e),1e-6),0.,1.);
       float l=length(v-e*u),w=mix(.0021,.0007,u);
@@ -265,7 +287,7 @@ vec3 hills(vec3 c,vec2 P,vec3 alb,float hgt){
   if(P.y<uH-.06||P.y>uH+hgt*1.25)return c;
   for(int i=0;i<2;i++){float f=float(i);
     float y=uH+hgt*(1.-f*.55)*(.45+.75*vn(vec2(P.x*(2.3+f*1.8)+f*9.+3.,f)));
-    vec3 k=mix(alb*(uHi+uLight*.3)*shade(P.x),uHor*.8+uTop*.12,.72-f*.24);
+    vec3 k=mix(mix(alb,WHITE,uSnow*.85)*(uHi+uLight*.3)*shade(P.x),uHor*.8+uTop*.12,.72-f*.24);
     c=mix(c,k,smoothstep(1.5,-1.5,(P.y-y)*uRes.y));}
   return c;
 }
@@ -300,6 +322,7 @@ vec3 forest(vec3 c,vec2 P){
     float lf=vn(P*vec2(1.7,2.4)/w*2.6+float(i)*7.);
     vec3 alb=mix(vec3(.045,.10,.05),vec3(.11,.19,.06),clamp(tone+lf*.5-.12,0.,1.));
     alb*=mix(1.,.62,G.r);
+    alb=mix(alb,WHITE,uSnow*smoothstep(0.,.5,tone+lf*.45-.15));
     vec3 k=alb*lt*(1.+.35*edge)*(.62+.75*clamp(tone+.3,0.,1.));
     k+=uLight*.035*G.r*smoothstep(.72,.95,lf)*sh;
     k+=(uHi*.55+uLight*.08)*splash(P+float(i)*.37,G.b)*(.5+f);
@@ -326,6 +349,7 @@ vec3 meadow(vec3 c,vec2 P){
     float hit=smoothstep(px/h,-px/h,t-top);
     vec3 alb=mix(vec3(.10,.19,.045),vec3(.26,.36,.09),clamp(vn(vec2(P.x*4.,f*7.))*.8+a*.3,0.,1.));
     alb=mix(alb,vec3(.09,.25,.05),G.g*.6)*mix(1.,.74,G.r);
+    alb=mix(alb,WHITE,uSnow*.86);
     vec3 lt=uHi*.8+uLight*.4*sh;
     vec3 k=alb*lt*mix(.5,1.2,clamp(t/max(top,.1),0.,1.))*(1.+gust*uWind*.4);
     k+=(uHi*.55+uLight*.08)*splash(P+float(i)*.31,G.b)*(.4+f*.6);
@@ -335,7 +359,7 @@ vec3 meadow(vec3 c,vec2 P){
     // flowers open where it has rained
     float fw=h*.62,fi=floor(x/fw),fa=h2(vec2(fi+31.,float(i)+5.)),fb=h2(vec2(fi,float(i)+17.));
     float open=smoothstep(fa-.12,fa+.05,gnd((fi+.5)*fw).g*.8+.02);
-    if(open>.01){
+    if(open>.01&&uSnow<.4){
       vec2 v=vec2(x-(fi+.5+(fb-.5)*.4)*fw,P.y-y0-h*(.72+.5*fb)*open);
       float st=smoothstep(px*.8,-px*.3,abs(v.x)-h*.012)*step(v.y,0.)*step(0.,t);
       c=mix(c,alb*lt*.8,st*open);
@@ -370,6 +394,7 @@ vec3 oak(vec3 c,vec2 P){
     if(d<0.)lit=.5+.5*dot(v/R,normalize(vec2(sd*.7,.7)));
     dm=min(dm,d);}
   vec3 alb=mix(vec3(.045,.10,.03),vec3(.17,.27,.07),clamp(lit*.8+n*.5-.25,0.,1.))*mix(1.,.65,G.r);
+  alb=mix(alb,WHITE,uSnow*smoothstep(.45,.8,lit+n*.2));
   vec3 k=alb*lt*(.65+.7*lit)+(uHi*.55+uLight*.08)*splash(P,G.b)*1.2;
   return mix(c,k,smoothstep(px,-px,dm));
 }
@@ -400,6 +425,7 @@ vec3 shore(vec3 c,vec2 P){
   float dune=vn(vec2(P.x*5.+P.y*9.,P.y*34.));
   vec3 alb=vec3(.70,.52,.31)*(.84+.18*gr+.2*(dune-.5));
   float damp=max(smoothstep(low-.014*near,low+.004,P.y),G.r*.85);
+  alb=mix(alb,WHITE,uSnow*.9*(1.-smoothstep(low-.05*near,low-.01*near,P.y)));
   vec3 k=mix(alb,alb*vec3(.50,.47,.46),damp)*lt;
   k=mix(k,uHor*.55+uHi*.15,.30*smoothstep(low-.004,low+.012*near,P.y)); // glossy where a wave has just been
   // drops leave small pits that last until the sand dries
@@ -492,13 +518,20 @@ void main(){
   float rn=texture(uMap,vec2((P.x-uOff)/2.5+.5,P.y)).g;
   rn=mix(gnd(P.x).b*.3,rn,smoothstep(uH-.07,uH+.01,P.y))*smoothstep(0.,uH*.6,P.y);
   if(rn>.003){
+    if(uSnowing>.5){
+      for(int i=0;i<3;i++){float z=34.+float(i)*22.;
+        vec2 g=vec2((P.x-uOff+uWind*P.y*.5+.012*sin(uT*.7+P.y*9.+float(i)*2.))*z,P.y*z+uT*(3.4+float(i)*.8)),id=floor(g);
+        vec2 o=(vec2(h2(id+3.),h2(id+8.))-.5)*.6;
+        c=mix(c,uHi*.9+uLight*.25+.03,smoothstep(.17,.06,length(fract(g)-.5-o))*step(1.-min(rn*2.2,.85),h2(id+1.))*(.95-.2*float(i)));}
+    }else{
     float sl=P.x-uOff+P.y*(.07+uWind*.22);
     float str=vn(vec2(sl*150.,P.y*7.+uT*7.))*.6+vn(vec2(sl*42.,P.y*2.+uT*2.6))*.5;
     c=mix(c,uHi*.62+uHor*.12,rn*clamp(.2+.65*str,0.,.8));
     vec2 q=P-vec2(-uDisc.x*.85,uH-.18);
     float b=(length(q)-.66)/.085;
     vec3 bow=clamp(1.-abs(vec3(b-.8,b-.45,b-.12))*3.,0.,1.);
-    c+=bow*rn*uDay*.42*(uLight*.4+.3)*smoothstep(1.35,.8,uDisc.y);
+    c+=bow*rn*uDay*.42*(uLight*.4+.3)*smoothstep(1.35,.8,uDisc.y)*(1.-uVeil);
+    }
   }
   vec4 k=cl(P);
   c=c*(1.-k.a)+k.rgb;
@@ -530,11 +563,12 @@ void main(){
   c=mix(c,mix(lc,vec3(1.7,1.05,.42),on),win);
   float ld=smoothstep(px*1.5,-px*1.5,P.y-hy);
   float gr=vn(P*vec2(190.,70.))*.35+vn(P*vec2(26.,40.))*.4;
-  c=mix(c,lc*(.62+gr)*mix(.6,1.15,smoothstep(-.12,0.,P.y-hy)),ld);
+  c=mix(c,mix(lc,WHITE*(uHi*.75+uLight*.3),uSnow*.88)*(.62+gr)*mix(.6,1.15,smoothstep(-.12,0.,P.y-hy)),ld);
   // the lamp turns slowly at night
   float br=.5+.5*sin(uT*.8);
   c+=on*vec3(1.,.72,.36)*(.016/(.012+length(q-vec2(0,.131))))*(.12+.2*br*br*br);
   }
+  c=mix(c,uHor*.7+uHi*.3,uFog*(.45+.5*exp(-abs(P.y-uH)*4.)));
   c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
   c=pow(clamp(c,0.,1.),vec3(1./2.2));
   c+=(h2(gl_FragCoord.xy+fract(uT))-.5)/160.;
@@ -579,12 +613,19 @@ function touch(x,y,r,kind,s,rnd=Math.random){
   dab(x,y,r,0,s*.55);
   for(let i=0;i<2;i++){const a=rnd()*6.283,q=rnd()*.62*r;dab(x+Math.cos(a)*q,y+Math.sin(a)*q*.8,r*(.3+rnd()*.35),0,s)}
 }
+// What is on screen. It eases from one sky to another when the weather takes over or hands back.
+const showP=new Float32Array(W*H),showW=new Float32Array(W*H);let morph=0;
+function ease(dt){
+  if(morph<=0){showP.set(puff);showW.set(wisp);return}
+  morph-=dt;const q=morph<=0?1:1-Math.exp(-dt*1.7);
+  for(let i=0;i<W*H;i++){showP[i]+=(puff[i]-showP[i])*q;showW[i]+=(wisp[i]-showW[i])*q}
+}
 function upload(){
   // rain: heavy cloud wets everything beneath it
   for(let i=0;i<W;i++){let g=0;
-    for(let j=H-1;j>=0;j--){const k=j*W+i,hv=sm(.8,.985,puff[k])*.95;
+    for(let j=H-1;j>=0;j--){const k=j*W+i,hv=sm(.8,.985,showP[k])*.95;
       g=hv>g?mix(g,hv,.12):g*.9985;const o=k*4;
-      px[o]=puff[k]*255;px[o+1]=g*255;px[o+2]=wisp[k]*255;px[o+3]=255}}
+      px[o]=showP[k]*255;px[o+1]=g*255;px[o+2]=showW[k]*255;px[o+3]=255}}
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,map);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,px);
   gl.generateMipmap(gl.TEXTURE_2D);dirty=false;
@@ -599,7 +640,7 @@ function soak(dt){
     for(let i=0;i<W;i++){soft[i]=a/(2*R+1);a+=fall[(i+R+1)%W]-fall[(i-R+W)%W]}
     fall.set(soft)}
   for(let i=0;i<W;i++){
-    const f=Math.max(0,fall[i]);
+    const f=wx.snowing>.5?0:Math.max(0,fall[i]);
     if(first){wet[i]=f;grown[i]=f*.8}
     wet[i]+=(f-wet[i])*Math.min(1,dt*(f>wet[i]?1.2:.09));
     grown[i]=clamp(grown[i]+dt*(f>.05?f*.16:-.005));
@@ -608,42 +649,66 @@ function soak(dt){
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,ground);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,1,0,gl.RGBA,gl.UNSIGNED_BYTE,gp);
 }
+function pile(x,y,w,h,k,r){for(let i=0;i<k;i++){const u=r()*2-1,v=r()*(1-u*u);touch(x+u*w,y+v*h,.045+.05*(1-Math.abs(u))*r()+.02,0,.2,r)}}
 function seed(){
   let n=11;const r=()=>(n=(n*16807)%2147483647)/2147483647;
-  const heap=(x,y,w,h,k)=>{for(let i=0;i<k;i++){const u=r()*2-1,v=r()*(1-u*u);touch(x+u*w,y+v*h,.045+.05*(1-Math.abs(u))*r()+.02,0,.2,r)}};
+  const heap=(...a)=>pile(...a,r);
   heap(-.36,.44,.3,.27,85);heap(.33,.5,.17,.1,26);heap(-.95,.42,.2,.16,40);heap(.98,.44,.2,.2,42);
   for(let i=0;i<34;i++){const x=-1.1+2.2*r();touch(x,.8+.09*Math.sin(x*3)+r()*.07,.07+r()*.05,1,.3,r)}
 }
 
 /* ---- undo and saving ---- */
-const pack=()=>{const b=new Uint8Array(W*H*2);for(let i=0;i<W*H;i++){b[i]=puff[i]*255;b[i+W*H]=wisp[i]*255}return b};
+const mine=[puff,wisp],theirs=[new Float32Array(W*H),new Float32Array(W*H)];let wxMode=false;
+const pack=(p=puff,w=wisp)=>{const b=new Uint8Array(W*H*2);for(let i=0;i<W*H;i++){b[i]=p[i]*255;b[i+W*H]=w[i]*255}return b};
 const unpack=b=>{for(let i=0;i<W*H;i++){puff[i]=b[i]/255;wisp[i]=b[i+W*H]/255}dirty=true};
 const past=[];
 const mark=()=>{past.push(pack());if(past.length>30)past.shift();$('undo').disabled=false};
 const undo=()=>{if(past.length){unpack(past.pop());save()}$('undo').disabled=!past.length};
 let hour=17.55,tool=0,size=9,st=0,scene=0,wind=0,off=0,blow=0,sway=0,evo=20,live=false,moonPick=4;
+// Live options: the moon and the on-screen details start on; weather waits to be asked, since it contacts another site
+let opt={moon:true,weather:false,facts:true,city:null};
+// Weather as drawn, easing towards the latest report
+const wx={gloom:0,fog:0,snow:0,snowing:0,flash:0},goal={gloom:0,fog:0,snow:0,snowing:0,wind:0,storm:0};let report=null;
 const KEY='cloud-painting-1';
 function saveNow(){clearTimeout(st);st=0;try{
-  const b=pack();let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
-  localStorage.setItem(KEY,JSON.stringify({hour,live,moonPick,size,scene,wind,off,sky:btoa(s)}))}catch(e){}}
+  const b=pack(...mine);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
+  localStorage.setItem(KEY,JSON.stringify({hour,live,opt,moonPick,size,scene,wind,off,sky:btoa(s)}))}catch(e){}}
 function save(){clearTimeout(st);st=setTimeout(saveNow,500)}
 addEventListener('pagehide',saveNow);
 try{const d=JSON.parse(localStorage.getItem(KEY));const s=atob(d.sky);if(s.length!==W*H*2)throw 0;
   unpack(Uint8Array.from(s,c=>c.charCodeAt(0)));hour=clamp(+d.hour||0,0,24);size=clamp(+d.size||9,3,20);
-  scene=[0,1,2,3].includes(d.scene)?d.scene:0;live=d.live===true;moonPick=Number.isInteger(d.moonPick)&&d.moonPick>=-1&&d.moonPick<8?d.moonPick:4;wind=clamp(+d.wind||0);off=+d.off||0}catch(e){seed()}
+  scene=[0,1,2,3].includes(d.scene)?d.scene:0;live=d.live===true;
+  if(d.opt){for(const k of['moon','weather','facts'])if(typeof d.opt[k]==='boolean')opt[k]=d.opt[k];
+    const c=d.opt.city;if(c&&isFinite(c.lat)&&isFinite(c.lon)&&typeof c.name==='string')opt.city={lat:+c.lat,lon:+c.lon,name:c.name,tz:typeof c.tz==='string'?c.tz:''}}
+  moonPick=Number.isInteger(d.moonPick)&&d.moonPick>=-1&&d.moonPick<8?d.moonPick:4;wind=clamp(+d.wind||0);off=+d.off||0}catch(e){seed()}
 
 /* ---- the day: hour, sky top, horizon, light colour, light strength ---- */
 // Live time. The page can't ask where it is, so the browser's time zone stands in for a place:
 // each zone's reference city gives a latitude and longitude, and those give sunrise and sunset.
 const ZONES='Africa/Abidjan,5.3,-4;Africa/Accra,5.5,-0.2;Africa/Addis_Ababa,9,38.7;Africa/Algiers,36.8,3;Africa/Asmara,15.3,38.9;Africa/Asmera,15.3,38.9;Africa/Bamako,12.7,-8;Africa/Bangui,4.4,18.6;Africa/Banjul,13.5,-16.6;Africa/Bissau,11.8,-15.6;Africa/Blantyre,-15.8,35;Africa/Brazzaville,-4.3,15.3;Africa/Bujumbura,-3.4,29.4;Africa/Cairo,30.1,31.2;Africa/Casablanca,33.6,-7.6;Africa/Ceuta,35.9,-5.3;Africa/Conakry,9.5,-13.7;Africa/Dakar,14.7,-17.4;Africa/Dar_es_Salaam,-6.8,39.3;Africa/Djibouti,11.6,43.1;Africa/Douala,4,9.7;Africa/El_Aaiun,27.1,-13.2;Africa/Freetown,8.5,-13.2;Africa/Gaborone,-24.6,25.9;Africa/Harare,-17.8,31.1;Africa/Johannesburg,-26.2,28;Africa/Juba,4.8,31.6;Africa/Kampala,0.3,32.4;Africa/Khartoum,15.6,32.5;Africa/Kigali,-1.9,30.1;Africa/Kinshasa,-4.3,15.3;Africa/Lagos,6.5,3.4;Africa/Libreville,0.4,9.4;Africa/Lome,6.1,1.2;Africa/Luanda,-8.8,13.2;Africa/Lubumbashi,-11.7,27.5;Africa/Lusaka,-15.4,28.3;Africa/Malabo,3.8,8.8;Africa/Maputo,-26,32.6;Africa/Maseru,-29.5,27.5;Africa/Mbabane,-26.3,31.1;Africa/Mogadishu,2.1,45.4;Africa/Monrovia,6.3,-10.8;Africa/Nairobi,-1.3,36.8;Africa/Ndjamena,12.1,15.1;Africa/Niamey,13.5,2.1;Africa/Nouakchott,18.1,-15.9;Africa/Ouagadougou,12.4,-1.5;Africa/Porto-Novo,6.5,2.6;Africa/Sao_Tome,0.3,6.7;Africa/Timbuktu,12.7,-8;Africa/Tripoli,32.9,13.2;Africa/Tunis,36.8,10.2;Africa/Windhoek,-22.6,17.1;America/Adak,51.9,-176.7;America/Anchorage,61.2,-149.9;America/Anguilla,18.2,-63.1;America/Antigua,17.1,-61.8;America/Araguaina,-7.2,-48.2;America/Argentina/Buenos_Aires,-34.6,-58.5;America/Argentina/Catamarca,-28.5,-65.8;America/Argentina/ComodRivadavia,-28.5,-65.8;America/Argentina/Cordoba,-31.4,-64.2;America/Argentina/Jujuy,-24.2,-65.3;America/Argentina/La_Rioja,-29.4,-66.8;America/Argentina/Mendoza,-32.9,-68.8;America/Argentina/Rio_Gallegos,-51.6,-69.2;America/Argentina/Salta,-24.8,-65.4;America/Argentina/San_Juan,-31.5,-68.5;America/Argentina/San_Luis,-33.3,-66.3;America/Argentina/Tucuman,-26.8,-65.2;America/Argentina/Ushuaia,-54.8,-68.3;America/Aruba,12.5,-70;America/Asuncion,-25.3,-57.7;America/Atikokan,48.8,-91.6;America/Atka,51.9,-176.7;America/Bahia,-13,-38.5;America/Bahia_Banderas,20.8,-105.2;America/Barbados,13.1,-59.6;America/Belem,-1.4,-48.5;America/Belize,17.5,-88.2;America/Blanc-Sablon,51.4,-57.1;America/Boa_Vista,2.8,-60.7;America/Bogota,4.6,-74.1;America/Boise,43.6,-116.2;America/Buenos_Aires,-34.6,-58.5;America/Cambridge_Bay,69.1,-105;America/Campo_Grande,-20.4,-54.6;America/Cancun,21.1,-86.8;America/Caracas,10.5,-66.9;America/Catamarca,-28.5,-65.8;America/Cayenne,4.9,-52.3;America/Cayman,19.3,-81.4;America/Chicago,41.9,-87.7;America/Chihuahua,28.6,-106.1;America/Ciudad_Juarez,31.7,-106.5;America/Coral_Harbour,48.8,-91.6;America/Cordoba,-31.4,-64.2;America/Costa_Rica,9.9,-84.1;America/Coyhaique,-45.6,-72.1;America/Creston,49.1,-116.5;America/Cuiaba,-15.6,-56.1;America/Curacao,12.2,-69;America/Danmarkshavn,76.8,-18.7;America/Dawson,64.1,-139.4;America/Dawson_Creek,55.8,-120.2;America/Denver,39.7,-105;America/Detroit,42.3,-83;America/Dominica,15.3,-61.4;America/Edmonton,53.5,-113.5;America/Eirunepe,-6.7,-69.9;America/El_Salvador,13.7,-89.2;America/Ensenada,32.5,-117;America/Fort_Nelson,58.8,-122.7;America/Fort_Wayne,39.8,-86.2;America/Fortaleza,-3.7,-38.5;America/Glace_Bay,46.2,-60;America/Godthab,64.2,-51.7;America/Goose_Bay,53.3,-60.4;America/Grand_Turk,21.5,-71.1;America/Grenada,12.1,-61.8;America/Guadeloupe,16.2,-61.5;America/Guatemala,14.6,-90.5;America/Guayaquil,-2.2,-79.8;America/Guyana,6.8,-58.2;America/Halifax,44.6,-63.6;America/Havana,23.1,-82.4;America/Hermosillo,29.1,-111;America/Indiana/Indianapolis,39.8,-86.2;America/Indiana/Knox,41.3,-86.6;America/Indiana/Marengo,38.4,-86.3;America/Indiana/Petersburg,38.5,-87.3;America/Indiana/Tell_City,38,-86.8;America/Indiana/Vevay,38.7,-85.1;America/Indiana/Vincennes,38.7,-87.5;America/Indiana/Winamac,41,-86.6;America/Indianapolis,39.8,-86.2;America/Inuvik,68.3,-133.7;America/Iqaluit,63.7,-68.5;America/Jamaica,18,-76.8;America/Jujuy,-24.2,-65.3;America/Juneau,58.3,-134.4;America/Kentucky/Louisville,38.2,-85.8;America/Kentucky/Monticello,36.8,-84.8;America/Knox_IN,41.3,-86.6;America/Kralendijk,12.2,-68.3;America/La_Paz,-16.5,-68.2;America/Lima,-12.1,-77;America/Los_Angeles,34,-118.2;America/Louisville,38.2,-85.8;America/Lower_Princes,18.1,-63;America/Maceio,-9.7,-35.7;America/Managua,12.2,-86.3;America/Manaus,-3.1,-60;America/Marigot,18.1,-63.1;America/Martinique,14.6,-61.1;America/Matamoros,25.8,-97.5;America/Mazatlan,23.2,-106.4;America/Mendoza,-32.9,-68.8;America/Menominee,45.1,-87.6;America/Merida,21,-89.6;America/Metlakatla,55.1,-131.6;America/Mexico_City,19.4,-99.2;America/Miquelon,47,-56.3;America/Moncton,46.1,-64.8;America/Monterrey,25.7,-100.3;America/Montevideo,-34.9,-56.2;America/Montreal,43.6,-79.4;America/Montserrat,16.7,-62.2;America/Nassau,25.1,-77.3;America/New_York,40.7,-74;America/Nipigon,43.6,-79.4;America/Nome,64.5,-165.4;America/Noronha,-3.9,-32.4;America/North_Dakota/Beulah,47.2,-101.8;America/North_Dakota/Center,47.1,-101.3;America/North_Dakota/New_Salem,46.8,-101.4;America/Nuuk,64.2,-51.7;America/Ojinaga,29.6,-104.4;America/Panama,9,-79.5;America/Pangnirtung,63.7,-68.5;America/Paramaribo,5.8,-55.2;America/Phoenix,33.4,-112.1;America/Port-au-Prince,18.5,-72.3;America/Port_of_Spain,10.7,-61.5;America/Porto_Acre,-10,-67.8;America/Porto_Velho,-8.8,-63.9;America/Puerto_Rico,18.5,-66.1;America/Punta_Arenas,-53.1,-70.9;America/Rainy_River,49.9,-97.2;America/Rankin_Inlet,62.8,-92.1;America/Recife,-8.1,-34.9;America/Regina,50.4,-104.7;America/Resolute,74.7,-94.8;America/Rio_Branco,-10,-67.8;America/Rosario,-31.4,-64.2;America/Santa_Isabel,32.5,-117;America/Santarem,-2.4,-54.9;America/Santiago,-33.5,-70.7;America/Santo_Domingo,18.5,-69.9;America/Sao_Paulo,-23.5,-46.6;America/Scoresbysund,70.5,-22;America/Shiprock,39.7,-105;America/Sitka,57.2,-135.3;America/St_Barthelemy,17.9,-62.9;America/St_Johns,47.6,-52.7;America/St_Kitts,17.3,-62.7;America/St_Lucia,14,-61;America/St_Thomas,18.4,-64.9;America/St_Vincent,13.2,-61.2;America/Swift_Current,50.3,-107.8;America/Tegucigalpa,14.1,-87.2;America/Thule,76.6,-68.8;America/Thunder_Bay,43.6,-79.4;America/Tijuana,32.5,-117;America/Toronto,43.6,-79.4;America/Tortola,18.4,-64.6;America/Vancouver,49.3,-123.1;America/Virgin,18.4,-64.9;America/Whitehorse,60.7,-135.1;America/Winnipeg,49.9,-97.2;America/Yakutat,59.5,-139.7;America/Yellowknife,53.5,-113.5;Antarctica/Casey,-66.3,110.5;Antarctica/Davis,-68.6,78;Antarctica/DumontDUrville,-66.7,140;Antarctica/Macquarie,-54.5,158.9;Antarctica/Mawson,-67.6,62.9;Antarctica/McMurdo,-77.8,166.6;Antarctica/Palmer,-64.8,-64.1;Antarctica/Rothera,-67.6,-68.1;Antarctica/South_Pole,-77.8,166.6;Antarctica/Syowa,-69,39.6;Antarctica/Troll,-72,2.5;Antarctica/Vostok,-78.4,106.9;Arctic/Longyearbyen,78,16;Asia/Aden,12.8,45.2;Asia/Almaty,43.2,77;Asia/Amman,31.9,35.9;Asia/Anadyr,64.8,177.5;Asia/Aqtau,44.5,50.3;Asia/Aqtobe,50.3,57.2;Asia/Ashgabat,38,58.4;Asia/Ashkhabad,38,58.4;Asia/Atyrau,47.1,51.9;Asia/Baghdad,33.4,44.4;Asia/Bahrain,26.4,50.6;Asia/Baku,40.4,49.9;Asia/Bangkok,13.8,100.5;Asia/Barnaul,53.4,83.8;Asia/Beirut,33.9,35.5;Asia/Bishkek,42.9,74.6;Asia/Brunei,4.9,114.9;Asia/Calcutta,22.5,88.4;Asia/Chita,52,113.5;Asia/Choibalsan,47.9,106.9;Asia/Chongqing,31.2,121.5;Asia/Chungking,31.2,121.5;Asia/Colombo,6.9,79.8;Asia/Dacca,23.7,90.4;Asia/Damascus,33.5,36.3;Asia/Dhaka,23.7,90.4;Asia/Dili,-8.6,125.6;Asia/Dubai,25.3,55.3;Asia/Dushanbe,38.6,68.8;Asia/Famagusta,35.1,34;Asia/Gaza,31.5,34.5;Asia/Harbin,31.2,121.5;Asia/Hebron,31.5,35.1;Asia/Ho_Chi_Minh,10.8,106.7;Asia/Hong_Kong,22.3,114.2;Asia/Hovd,48,91.7;Asia/Irkutsk,52.3,104.3;Asia/Istanbul,41,29;Asia/Jakarta,-6.2,106.8;Asia/Jayapura,-2.5,140.7;Asia/Jerusalem,31.8,35.2;Asia/Kabul,34.5,69.2;Asia/Kamchatka,53,158.7;Asia/Karachi,24.9,67;Asia/Kashgar,43.8,87.6;Asia/Kathmandu,27.7,85.3;Asia/Katmandu,27.7,85.3;Asia/Khandyga,62.6,135.6;Asia/Kolkata,22.5,88.4;Asia/Krasnoyarsk,56,92.8;Asia/Kuala_Lumpur,3.2,101.7;Asia/Kuching,1.6,110.3;Asia/Kuwait,29.3,48;Asia/Macao,22.2,113.5;Asia/Macau,22.2,113.5;Asia/Magadan,59.6,150.8;Asia/Makassar,-5.1,119.4;Asia/Manila,14.6,121;Asia/Muscat,23.6,58.6;Asia/Nicosia,35.2,33.4;Asia/Novokuznetsk,53.8,87.1;Asia/Novosibirsk,55,82.9;Asia/Omsk,55,73.4;Asia/Oral,51.2,51.4;Asia/Phnom_Penh,11.6,104.9;Asia/Pontianak,-0,109.3;Asia/Pyongyang,39,125.8;Asia/Qatar,25.3,51.5;Asia/Qostanay,53.2,63.6;Asia/Qyzylorda,44.8,65.5;Asia/Rangoon,16.8,96.2;Asia/Riyadh,24.6,46.7;Asia/Saigon,10.8,106.7;Asia/Sakhalin,47,142.7;Asia/Samarkand,39.7,66.8;Asia/Seoul,37.5,127;Asia/Shanghai,31.2,121.5;Asia/Singapore,1.3,103.8;Asia/Srednekolymsk,67.5,153.7;Asia/Taipei,25.1,121.5;Asia/Tashkent,41.3,69.3;Asia/Tbilisi,41.7,44.8;Asia/Tehran,35.7,51.4;Asia/Tel_Aviv,31.8,35.2;Asia/Thimbu,27.5,89.7;Asia/Thimphu,27.5,89.7;Asia/Tokyo,35.6,139.7;Asia/Tomsk,56.5,85;Asia/Ujung_Pandang,-5.1,119.4;Asia/Ulaanbaatar,47.9,106.9;Asia/Ulan_Bator,47.9,106.9;Asia/Urumqi,43.8,87.6;Asia/Ust-Nera,64.5,143.2;Asia/Vientiane,18,102.6;Asia/Vladivostok,43.2,131.9;Asia/Yakutsk,62,129.7;Asia/Yangon,16.8,96.2;Asia/Yekaterinburg,56.9,60.6;Asia/Yerevan,40.2,44.5;Atlantic/Azores,37.7,-25.7;Atlantic/Bermuda,32.3,-64.8;Atlantic/Canary,28.1,-15.4;Atlantic/Cape_Verde,14.9,-23.5;Atlantic/Faeroe,62,-6.8;Atlantic/Faroe,62,-6.8;Atlantic/Jan_Mayen,59.9,10.8;Atlantic/Madeira,32.6,-16.9;Atlantic/Reykjavik,64.2,-21.9;Atlantic/South_Georgia,-54.3,-36.5;Atlantic/St_Helena,-15.9,-5.7;Atlantic/Stanley,-51.7,-57.9;Australia/ACT,-33.9,151.2;Australia/Adelaide,-34.9,138.6;Australia/Brisbane,-27.5,153;Australia/Broken_Hill,-31.9,141.4;Australia/Canberra,-33.9,151.2;Australia/Currie,-42.9,147.3;Australia/Darwin,-12.5,130.8;Australia/Eucla,-31.7,128.9;Australia/Hobart,-42.9,147.3;Australia/LHI,-31.6,159.1;Australia/Lindeman,-20.3,149;Australia/Lord_Howe,-31.6,159.1;Australia/Melbourne,-37.8,145;Australia/NSW,-33.9,151.2;Australia/North,-12.5,130.8;Australia/Perth,-31.9,115.8;Australia/Queensland,-27.5,153;Australia/South,-34.9,138.6;Australia/Sydney,-33.9,151.2;Australia/Tasmania,-42.9,147.3;Australia/Victoria,-37.8,145;Australia/West,-31.9,115.8;Australia/Yancowinna,-31.9,141.4;Brazil/Acre,-10,-67.8;Brazil/DeNoronha,-3.9,-32.4;Brazil/East,-23.5,-46.6;Brazil/West,-3.1,-60;Canada/Atlantic,44.6,-63.6;Canada/Central,49.9,-97.2;Canada/Eastern,43.6,-79.4;Canada/Mountain,53.5,-113.5;Canada/Newfoundland,47.6,-52.7;Canada/Pacific,49.3,-123.1;Canada/Saskatchewan,50.4,-104.7;Canada/Yukon,60.7,-135.1;Chile/Continental,-33.5,-70.7;Chile/EasterIsland,-27.1,-109.4;Europe/Amsterdam,52.4,4.9;Europe/Andorra,42.5,1.5;Europe/Astrakhan,46.4,48;Europe/Athens,38,23.7;Europe/Belfast,51.5,-0.1;Europe/Belgrade,44.8,20.5;Europe/Berlin,52.5,13.4;Europe/Bratislava,48.1,17.1;Europe/Brussels,50.8,4.3;Europe/Bucharest,44.4,26.1;Europe/Budapest,47.5,19.1;Europe/Busingen,47.7,8.7;Europe/Chisinau,47,28.8;Europe/Copenhagen,55.7,12.6;Europe/Dublin,53.3,-6.2;Europe/Gibraltar,36.1,-5.3;Europe/Guernsey,49.5,-2.5;Europe/Helsinki,60.2,25;Europe/Isle_of_Man,54.1,-4.5;Europe/Istanbul,41,29;Europe/Jersey,49.2,-2.1;Europe/Kaliningrad,54.7,20.5;Europe/Kiev,50.4,30.5;Europe/Kirov,58.6,49.6;Europe/Kyiv,50.4,30.5;Europe/Lisbon,38.7,-9.1;Europe/Ljubljana,46,14.5;Europe/London,51.5,-0.1;Europe/Luxembourg,49.6,6.2;Europe/Madrid,40.4,-3.7;Europe/Malta,35.9,14.5;Europe/Mariehamn,60.1,19.9;Europe/Minsk,53.9,27.6;Europe/Monaco,43.7,7.4;Europe/Moscow,55.8,37.6;Europe/Nicosia,35.2,33.4;Europe/Oslo,59.9,10.8;Europe/Paris,48.9,2.3;Europe/Podgorica,42.4,19.3;Europe/Prague,50.1,14.4;Europe/Riga,57,24.1;Europe/Rome,41.9,12.5;Europe/Samara,53.2,50.1;Europe/San_Marino,43.9,12.5;Europe/Sarajevo,43.9,18.4;Europe/Saratov,51.6,46;Europe/Simferopol,45,34.1;Europe/Skopje,42,21.4;Europe/Sofia,42.7,23.3;Europe/Stockholm,59.3,18.1;Europe/Tallinn,59.4,24.8;Europe/Tirane,41.3,19.8;Europe/Tiraspol,47,28.8;Europe/Ulyanovsk,54.3,48.4;Europe/Uzhgorod,50.4,30.5;Europe/Vaduz,47.1,9.5;Europe/Vatican,41.9,12.4;Europe/Vienna,48.2,16.3;Europe/Vilnius,54.7,25.3;Europe/Volgograd,48.7,44.4;Europe/Warsaw,52.2,21;Europe/Zagreb,45.8,16;Europe/Zaporozhye,50.4,30.5;Europe/Zurich,47.4,8.5;Indian/Antananarivo,-18.9,47.5;Indian/Chagos,-7.3,72.4;Indian/Christmas,-10.4,105.7;Indian/Cocos,-12.2,96.9;Indian/Comoro,-11.7,43.3;Indian/Kerguelen,-49.4,70.2;Indian/Mahe,-4.7,55.5;Indian/Maldives,4.2,73.5;Indian/Mauritius,-20.2,57.5;Indian/Mayotte,-12.8,45.2;Indian/Reunion,-20.9,55.5;Mexico/BajaNorte,32.5,-117;Mexico/BajaSur,23.2,-106.4;Mexico/General,19.4,-99.2;Pacific/Apia,-13.8,-171.7;Pacific/Auckland,-36.9,174.8;Pacific/Bougainville,-6.2,155.6;Pacific/Chatham,-44,-176.6;Pacific/Chuuk,7.4,151.8;Pacific/Easter,-27.1,-109.4;Pacific/Efate,-17.7,168.4;Pacific/Enderbury,-2.8,-171.7;Pacific/Fakaofo,-9.4,-171.2;Pacific/Fiji,-18.1,178.4;Pacific/Funafuti,-8.5,179.2;Pacific/Galapagos,-0.9,-89.6;Pacific/Gambier,-23.1,-134.9;Pacific/Guadalcanal,-9.5,160.2;Pacific/Guam,13.5,144.8;Pacific/Honolulu,21.3,-157.8;Pacific/Johnston,21.3,-157.8;Pacific/Kanton,-2.8,-171.7;Pacific/Kiritimati,1.9,-157.3;Pacific/Kosrae,5.3,163;Pacific/Kwajalein,9.1,167.3;Pacific/Majuro,7.2,171.2;Pacific/Marquesas,-9,-139.5;Pacific/Midway,28.2,-177.4;Pacific/Nauru,-0.5,166.9;Pacific/Niue,-19,-169.9;Pacific/Norfolk,-29.1,168;Pacific/Noumea,-22.3,166.4;Pacific/Pago_Pago,-14.3,-170.7;Pacific/Palau,7.3,134.5;Pacific/Pitcairn,-25.1,-130.1;Pacific/Pohnpei,7,158.2;Pacific/Ponape,7,158.2;Pacific/Port_Moresby,-9.5,147.2;Pacific/Rarotonga,-21.2,-159.8;Pacific/Saipan,15.2,145.8;Pacific/Samoa,-14.3,-170.7;Pacific/Tahiti,-17.5,-149.6;Pacific/Tarawa,1.4,173;Pacific/Tongatapu,-21.1,-175.2;Pacific/Truk,7.4,151.8;Pacific/Wake,19.3,166.6;Pacific/Wallis,-13.3,-176.2;Pacific/Yap,7.4,151.8;US/Alaska,61.2,-149.9;US/Aleutian,51.9,-176.7;US/Arizona,33.4,-112.1;US/Central,41.9,-87.7;US/East-Indiana,39.8,-86.2;US/Eastern,40.7,-74;US/Hawaii,21.3,-157.8;US/Indiana-Starke,41.3,-86.6;US/Michigan,42.3,-83;US/Mountain,39.7,-105;US/Pacific,34,-118.2;US/Samoa,-14.3,-170.7';
-const place=(()=>{let n='';try{n=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+const place=[0,0];let placeName='',placeTz='';
+const zonePlace=()=>{let n='';try{n=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
   const f=ZONES.split(';').map(x=>x.split(',')).find(x=>x[0]===n);
-  return f?[+f[1],+f[2]]:[30,-new Date(new Date().getFullYear(),0,1).getTimezoneOffset()/4]})();
-function sunTimes(d=new Date()){ // hours on the local clock
+  return f?[+f[1],+f[2]]:[30,-new Date(new Date().getFullYear(),0,1).getTimezoneOffset()/4]};
+function setPlace(){
+  const c=opt.city,z=zonePlace();[place[0],place[1]]=c?[c.lat,c.lon]:z;placeTz=c?c.tz:'';
+  let n='';try{n=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  placeName=c?c.name:n.includes('/')&&!n.startsWith('Etc')?n.split('/').pop().replace(/_/g,' '):'your time zone';
+}
+setPlace();
+// The clock where the chosen city is: a date whose hours read as local there, and that zone's offset
+let zoneAt=-1,zoneGap=0,zoneFor='';
+function there(){
+  const d=new Date();if(!placeTz)return[d,d.getTimezoneOffset()];
+  const q=Math.floor(d/6e4);
+  if(q!==zoneAt||zoneFor!==placeTz){zoneAt=q;zoneFor=placeTz;try{const f=new Date(Math.floor(d/1e3)*1e3);zoneGap=Math.round((new Date(f.toLocaleString('en-US',{timeZone:placeTz}))-f)/6e4)*6e4}catch(e){zoneGap=0}}
+  return[new Date(+d+zoneGap),d.getTimezoneOffset()-zoneGap/6e4];
+}
+function sunTimes([d,away]=there()){ // hours on the local clock
   const rad=Math.PI/180,n=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);
   const g=2*Math.PI*(n-1)/365,eot=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
   const dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
-  const noon=12-eot/60-place[1]/15-d.getTimezoneOffset()/60;
+  const noon=12-eot/60-place[1]/15-away/60;
   const c=(Math.cos(90.833*rad)-Math.sin(place[0]*rad)*Math.sin(dec))/(Math.cos(place[0]*rad)*Math.cos(dec));
   // polar summer keeps the sun low all night; polar winter gives a short glow at noon
   const half=c<-1?11.9:c>1?.6:Math.acos(c)/rad/15;
@@ -651,7 +716,7 @@ function sunTimes(d=new Date()){ // hours on the local clock
 }
 // Stretch the real day onto the painted one, whose sun rises at 5.6 and sets at 18.9
 function sunHour(){
-  const d=new Date(),{noon,half}=sunTimes(d),h=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;
+  const now=there(),d=now[0],{noon,half}=sunTimes(now),h=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;
   const x=(((h-noon+12)%24)+24)%24-12;
   if(Math.abs(x)<=half)return 12.25+x/half*6.65;
   return(18.9+((x>0?x:x+24)-half)/(24-2*half)*10.7)%24;
@@ -669,14 +734,17 @@ function realMoon(d=new Date()){
   const e=D+6.289*S(N)-2.1*S(M)+1.274*S(2*D-N)+.658*S(2*D)+.214*S(2*N)+.11*S(D);
   return((e%360+360)%360)*k;
 }
-const moonAngle=()=>moonPick<0?realMoon():moonPick*Math.PI/4;
+const moonNow=()=>live&&opt.moon?-1:moonPick;
+const moonAngle=()=>moonNow()<0?realMoon():moonNow()*Math.PI/4;
 const moonLit=a=>(1-Math.cos(a))/2;
 function light(h){
   let i=0;while(i<DAY.length-2&&h>DAY[i+1][0])i++;
   const a=DAY[i],b=DAY[i+1],t=clamp((h-a[0])/(b[0]-a[0]));
   const v=n=>a[n].map((x,j)=>mix(x,b[n][j],t));
   const mAng=moonAngle(),lit=moonLit(mAng);
-  const top=v(1),hor=v(2),dim=mix(1,mix(.12,1,lit),clamp(sm(19.5,20.6,h)+1-sm(4.4,5.3,h))),L=v(3).map(x=>x*dim);
+  // cloud cover greys the sky and mutes the sun; lightning briefly lifts the light inside the clouds
+  const G=wx.gloom,ash=(c,k)=>{const l=(c[0]*.25+c[1]*.6+c[2]*.15)*k;return c.map((x,j)=>mix(x,l*[.94,.99,1.08][j],G*.9))};
+  const nt=1+clamp(sm(19.3,20.6,h)+1-sm(4.4,5.6,h)),top=ash(v(1),1.25*nt),hor=ash(v(2),.72*nt),dim=(1-.72*G)*mix(1,mix(.12,1,lit),clamp(sm(19.5,20.6,h)+1-sm(4.4,5.3,h))),L=v(3).map(x=>x*dim);
   const s=Math.PI*(h-5.6)/13.3,m=Math.PI*(((h-19.6)+24)%24)/9.8;
   const half=Math.min(asp*.5,.95)*.8,up=Math.max(0,Math.sin(s));
   const disc=[-Math.cos(s)*half,hz-.02+Math.sin(s)*1.05],moon=[-Math.cos(m)*half,hz-.05+Math.sin(m)*(.9-hz)];
@@ -684,7 +752,7 @@ function light(h){
   // the light swings from behind the clouds at the horizon to in front of them at noon
   const sun=h>4.9&&h<20?[...disc,mix(-.42,1.7,sm(.1,.95,up))]:[...moon,-.25];
   return{phase:[place[0]<0?-mAng:mAng,lit],top,hor,L,disc,moon,night:clamp(night),day:clamp(day),sun,
-    hi:top.map((x,j)=>mix(x,hor[j],.42)*.92),lo:top.map((x,j)=>mix(x,hor[j],.6)*.5),
+    hi:top.map((x,j)=>mix(x,hor[j],.42)*.92+wx.flash*[.34,.38,.5][j]),lo:top.map((x,j)=>mix(x,hor[j],.6)*.5),
     mist:sm(3.5,5.6,h)*(1-sm(6.6,9.4,h)),puffy:sm(9,12.5,h)*(1-sm(15.5,18,h)),
     streak:sm(16.6,18.8,h)*(1-sm(20,22.5,h))};
 }
@@ -779,8 +847,9 @@ $('time').style.setProperty('--day',`linear-gradient(90deg,${KEYS.map(k=>(k[0]<5
 const say=h=>{const m=(Math.floor(h*60+.5)%1440+1440)%1440,q=m/60|0;return`${q%12||12}:${String(m%60).padStart(2,'0')} ${q<12?'am':'pm'}`};
 function showTime(){
   let s=say(hour),n='';
-  if(live){const d=new Date(),h=d.getHours()+d.getMinutes()/60,t=sunTimes(d);s=say(h);
+  if(live){const now=there(),d=now[0],h=d.getHours()+d.getMinutes()/60,t=sunTimes(now);s=say(h);
     if(!t.polar)n=h>=t.rise&&h<t.set?'Sunset '+say(t.set):'Sunrise '+say(t.rise)}
+  if(live)facts(s);
   $('now').textContent=s;$('next').textContent=n;
   $('time').value=hour;$('time').setAttribute('aria-valuetext',n?s+', '+n:s);
   $('time').style.setProperty('--orb',hour>5.3&&hour<19.5?'#ffb545':'#dfe6f5');
@@ -794,19 +863,107 @@ $('moons').innerHTML='<p id="moonsay" aria-live="polite"></p>'+MOONS.map((n,i)=>
 function showMoon(){
   const a=moonAngle(),t=realMoon();$('moon').innerHTML=moonIcon(a);$('moon').title='Moon: '+moonName(a).toLowerCase();
   $('moonsay').textContent=moonName(a)+(hour>5.3&&hour<19.5?', out after dark':'');
-  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===moonPick));
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===moonNow()));
   document.querySelector('.real').innerHTML=moonIcon(t)+`Match the real moon, ${Math.round(moonLit(t)*100)}% lit`;
 }
 const openMoon=v=>{$('moons').hidden=!v;$('moon').setAttribute('aria-expanded',v);if(v)showMoon()};
-$('moon').onclick=()=>openMoon($('moons').hidden);
-$('moons').onclick=e=>{const b=e.target.closest('[data-m]');if(b){moonPick=+b.dataset.m;showMoon();save();wake()}};
+$('moon').onclick=()=>{openLive(false);openMoon($('moons').hidden)};
+$('moons').onclick=e=>{const b=e.target.closest('[data-m]');if(b){const m=+b.dataset.m;if(live){opt.moon=m<0;$('lmoon').checked=opt.moon}if(m>=0||!live)moonPick=m;showMoon();save();wake()}};
 addEventListener('pointerdown',e=>{if(!$('moons').hidden&&!e.target.closest('#moons,#moon'))openMoon(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('moons').hidden){openMoon(false);$('moon').focus()}});
 showMoon();
-function setLive(v){live=v;$('live').setAttribute('aria-pressed',v);if(v&&playing)setPlay(false);showTime()}
-$('live').onclick=()=>{setLive(!live);save();wake()};
+
+/* ---- live: the real sky ---- */
+const openLive=v=>{$('livebox').hidden=!v;$('live').setAttribute('aria-expanded',v)};
+function setLive(v){
+  const was=live;live=v;$('live').setAttribute('aria-pressed',v);if(v&&playing)setPlay(false);
+  if(!v){openLive(false);$('facts').textContent='';document.body.classList.remove('told')}
+  showTime();showMoon();if(v||was)weather();
+}
+$('live').onclick=()=>{openMoon(false);if(!live){setLive(true);openLive(true);save();wake()}else openLive($('livebox').hidden)};
+$('off').onclick=()=>{setLive(false);save();wake();$('live').focus()};
+for(const[id,k]of[['lmoon','moon'],['lwx','weather'],['lfacts','facts']]){$(id).checked=opt[k];
+  $(id).onchange=e=>{opt[k]=e.target.checked;showTime();showMoon();weather();save();wake()}}
+addEventListener('pointerdown',e=>{if(!$('livebox').hidden&&!e.target.closest('#livebox,#live'))openLive(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('livebox').hidden){openLive(false);$('live').focus()}});
+
+const SKIES={0:'clear',1:'mostly clear',2:'partly cloudy',3:'overcast',45:'fog',48:'freezing fog',51:'light drizzle',53:'drizzle',55:'heavy drizzle',56:'freezing drizzle',57:'freezing drizzle',
+61:'light rain',63:'rain',65:'heavy rain',66:'freezing rain',67:'freezing rain',71:'light snow',73:'snow',75:'heavy snow',77:'snow grains',80:'light showers',81:'showers',82:'heavy showers',85:'snow showers',86:'heavy snow showers',95:'thunderstorm',96:'thunderstorm with hail',99:'thunderstorm with hail'};
+const WET={51:.855,53:.875,55:.9,56:.86,57:.89,61:.88,63:.92,65:.99,66:.88,67:.95,71:.87,73:.91,75:.98,77:.86,80:.88,81:.93,82:.99,85:.9,86:.97,95:.97,96:.99,99:1};
+const warm=/^en-(US|LR|BS|KY|PW)|^es-PR/i.test(navigator.language||'');
+const forecast=()=>report?`${Math.round(warm?report.temp*1.8+32:report.temp)}°${warm?'F':'C'}, ${SKIES[report.code]||'unsettled'}`:'';
+function facts(s){
+  const on=live&&opt.facts,a=moonAngle();document.body.classList.toggle('told',on);
+  const t=on?`${s}, ${placeName}\n`+(wxMode?forecast()+'\n':'')+`${moonName(a)}, ${Math.round(moonLit(a)*100)}% lit`:'';
+  if($('facts').textContent!==t)$('facts').textContent=t;
+  $('sunsay').textContent=`The sky is following the real sun in ${placeName}.`;
+}
+// Paint a sky to match a report. Low cloud makes heaps or a solid deck, mid cloud small tufts, high cloud wisps.
+function build(w){
+  const keep=[puff,wisp];[puff,wisp]=theirs;puff.fill(0);wisp.fill(0);
+  let n=w.code*131+Math.round(w.low*10)*17+Math.round(w.mid*10)*7+Math.round(w.high*10)+5;
+  const r=()=>(n=(n*16807)%2147483647)/2147483647;for(let i=0;i<5;i++)r();
+  const rain=WET[w.code]||0,low=rain?Math.max(w.low,.85):w.low,a=r()*6.3,b=r()*6.3;
+  const deck=(base,amt,rough)=>{for(let i=0;i<W;i++){const u=i/W*2*Math.PI,wob=Math.sin(u*2+a)*.03+Math.sin(u*5+b)*.022+Math.sin(u*11+a*2)*.012;
+    for(let j=0;j<H;j++){const y=j/H,q=sm(base+wob-.03,base+wob+.13,y);if(!q)continue;
+      const t=.5+.25*Math.sin(u*3+y*9+b)+.25*Math.sin(u*7-y*14+a),k=j*W+i;puff[k]=Math.max(puff[k],clamp(q*amt*(1-rough*t)))}}};
+  if(low>=.7)deck(mix(.66,.52,(low-.7)/.3),rain||mix(.58,.76,(low-.7)/.3),rain?.09:.22);
+  else{const c=Math.round(low*11);for(let i=0;i<c;i++){const sz=.6+r()*.8;pile(-1.25+2.5*(i+r()*.8)/c,.42+r()*.16,.13*sz+.05*low,.11*sz,Math.round(24*sz),r)}
+    if(w.mid>=.75)deck(.7,.5,.4);else for(let i=0;i<w.mid*70;i++)touch(r()*2.5-1.25,.68+r()*.16,.03+r()*.025,0,.3,r)}
+  for(let i=0;i<w.high*42;i++){const x=r()*2.5-1.25;touch(x,.8+.06*Math.sin(x*4+a)+r()*.12,.07+r()*.06,1,.3,r)}
+  [puff,wisp]=keep;
+}
+function swap(v){
+  if(v===wxMode)return;wxMode=v;if(ptr!==null){ptr=null;ring.style.opacity=0}
+  [puff,wisp]=v?theirs:mine;past.length=0;$('undo').disabled=true;morph=4;dirty=true;
+  $('wind').disabled=v;$('wind').title=v?'Following the real wind':'';if(!v)$('wind').value=wind;
+}
+function settleOn(){ // draw the latest report, or hand the sky back to the painting
+  const on=live&&opt.weather&&!!report,w=report||{};
+  if(on){
+    const sig=[w.code,Math.round(w.low*5),Math.round(w.mid*5),Math.round(w.high*5)].join();
+    if(settleOn.sig!==sig){settleOn.sig=sig;build(w);morph=4;dirty=true}
+    const cover=Math.max(w.low,w.mid*.75,w.high*.25),wet=WET[w.code]||0,fog=w.code===45||w.code===48;
+    const snowy=[71,73,75,77,85,86].includes(w.code);
+    Object.assign(goal,{gloom:clamp(sm(.55,1,cover)*.7+(wet?.2:0)+(fog?.5:0)),fog:fog?.92:wet>.95?.25:0,snowing:snowy?1:0,
+      snow:Math.max(sm(.002,.05,w.depth),snowy?.55:0),wind:clamp(w.wind/50),storm:w.code>=95?1:0});
+    $('wind').value=goal.wind;
+  }else{Object.assign(goal,{gloom:0,fog:0,snow:0,snowing:0,wind:0,storm:0});settleOn.sig=''}
+  swap(on);showTime();wake();
+}
+let asked=0,asking=0,blocked=false;
+addEventListener('securitypolicyviolation',e=>{if(/open-meteo/.test(e.blockedURI)){blocked=true;tellWx()}});
+const lost=()=>blocked?'This page isn’t allowed to contact the weather service, so weather and city search only work in a copy hosted elsewhere or opened from your computer.':'';
+function tellWx(m=''){
+  $('wxsay').textContent=lost()||m||(live&&opt.weather?(report?`${placeName}: ${forecast()}`:'Checking the weather…'):'');
+  $('city').disabled=$('cityfind').disabled=blocked;
+}
+async function weather(force){
+  if(!live||!opt.weather){tellWx();settleOn();return}
+  settleOn();tellWx();
+  if(blocked||(!force&&(asking||Date.now()<asked)))return;
+  const me=asking=Date.now()+Math.random();let ok=false;
+  try{
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${place[0].toFixed(1)}&longitude=${place[1].toFixed(1)}&current=temperature_2m,weather_code,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m,snow_depth`;
+    const a=await fetch(u,{signal:AbortSignal.timeout?.(15000)});if(!a.ok)throw 0;
+    const c=(await a.json()).current,num=v=>Number.isFinite(+v)?+v:0;if(me!==asking)return;
+    if(!Number.isFinite(c?.temperature_2m))throw 0;
+    report={temp:c.temperature_2m,code:num(c.weather_code),low:clamp(num(c.cloud_cover_low)/100),mid:clamp(num(c.cloud_cover_mid)/100),high:clamp(num(c.cloud_cover_high)/100),wind:num(c.wind_speed_10m),depth:num(c.snow_depth),at:Date.now()};ok=true;
+  }catch(e){if(me!==asking)return;if(report&&Date.now()-report.at>54e5)report=null}
+  asking=0;asked=Date.now()+(ok?9e5:12e4); // every 15 minutes, or again in two if it failed
+  settleOn();tellWx(ok?'':report?'':'Couldn’t reach the weather service. Trying again soon.');
+}
+$('cityform').onsubmit=async e=>{
+  e.preventDefault();const q=$('city').value.trim(),box=$('found');if(!q||blocked)return;box.textContent='Searching…';
+  try{
+    const a=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&name='+encodeURIComponent(q),{signal:AbortSignal.timeout?.(15000)});if(!a.ok)throw 0;
+    const list=(await a.json()).results||[];box.textContent=list.length?'':'No city found with that name.';
+    for(const c of list){const b=document.createElement('button');b.type='button';b.textContent=[c.name,c.admin1,c.country].filter(Boolean).join(', ');
+      b.onclick=()=>{opt.city={lat:c.latitude,lon:c.longitude,name:c.name,tz:c.timezone||''};setPlace();box.textContent='';$('city').value='';report=null;showTime();showMoon();weather(true);save();wake()};box.append(b)}
+  }catch(e){box.textContent=blocked?'':'Couldn’t search just now.'}
+};
 // Coming back to the tab, and a slow heartbeat for people who have motion turned off
-const nudge=()=>{if(document.hidden)return;if(live){showTime();wake()}if(moonPick<0)showMoon()};
+const nudge=()=>{if(document.hidden)return;if(live){showTime();wake()}if(moonNow()<0)showMoon();weather()};
 setInterval(nudge,15000);document.addEventListener('visibilitychange',nudge);
 let touched=performance.now(),shown=0;
 for(const e of['pointerdown','pointermove','keydown'])addEventListener(e,()=>touched=performance.now(),true);
@@ -815,6 +972,7 @@ function setPlay(v){playing=v;if(v&&live)setLive(false);$('play').setAttribute('
   $('pi').setAttribute('d',v?'M8 5v14M16 5v14':'M7 4.500v15l12-7.500z');if(!v)save()}
 $('play').onclick=()=>{setPlay(!playing);wake()};
 addEventListener('keydown',e=>{
+  if(e.target.matches?.('input:not([type=range])'))return;
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();undo();wake();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -846,18 +1004,18 @@ function visit(dt,S){
       birdData.set([x,y,b.size*f.dir,mix(.12+.05*Math.sin(f.t+b.ph),Math.sin(f.t*b.beat+b.ph),work)],i*4);
       if(x*f.dir<asp/2+.06)seen=true});
     if(!seen){flock=null;birdIn=rnd(22,65)}
-  }else if(S.day>.45&&(birdIn-=dt)<0)callFlock();
+  }else if(S.day>.45&&!goal.storm&&wx.fog<.5&&(birdIn-=dt)<0)callFlock();
   if(star){star.t+=dt;const q=star.t/star.life;
     if(q>=1){star=null;starIn=shower-->0?rnd(.3,1.6):(shower=Math.random()<.12?4:0,rnd(16,50))}
     else{const h=star.len*q,t=Math.max(0,h-star.tail*Math.sin(Math.PI*Math.min(1,q*1.1)));
       streak.splice(0,4,star.x+star.dx*h,star.y+star.dy*h,star.x+star.dx*t,star.y+star.dy*t);star.a=sm(0,.15,q)*(1-sm(.6,1,q))}
-  }else if(S.night>.75&&(starIn-=dt)<0){
+  }else if(S.night>.75&&wx.gloom<.5&&(starIn-=dt)<0){
     const d=Math.random()<.5?1:-1,a=rnd(.25,.75);
     star={t:0,a:0,life:rnd(.7,1.3),x:rnd(-.42,.42)*asp-d*.12,y:rnd(.74,.97),dx:d*Math.cos(a),dy:-Math.sin(a),len:rnd(.28,.5),tail:rnd(.14,.24)}}
 }
 
 /* ---- frame loop ---- */
-let raf=0,t0=0,clock=20,frame=0,slow=0,settle=0,swift=0,wasHour=-1,wasMoon=moonPick,soaked=0;
+let raf=0,t0=0,clock=20,frame=0,slow=0,settle=0,swift=0,wasHour=-1,wasMoon=9,boltIn=5,soaked=0;
 const PHASE=[[0,0],[1,1],[1,0],[0,1]];
 function wake(){settle=30;if(!raf)raf=requestAnimationFrame(tick)}
 // graphics-chip time per frame in ms, where the browser reports it (0 where it doesn't)
@@ -890,16 +1048,22 @@ function tick(t){
   if(frame>20&&raw<.5){if(raw*1000>gap*1.6+4||cost>10)slow++;else slow=Math.max(0,slow-.5);
     if(slow>14&&(scale>.3||sharp>.6)){scale=Math.max(.28,scale*.82);if(scale<.45)sharp=Math.max(.6,sharp*.85);slow=0;frame=0;resize()}}
   // wind eases in and out; clouds, grass and trees all follow it
-  blow+=(wind-blow)*Math.min(1,dt*1.2);if(wind===0&&blow<.004)blow=0;
+  const gust=wxMode?goal.wind:wind;
+  blow+=(gust-blow)*Math.min(1,dt*1.2);if(gust===0&&blow<.004)blow=0;
+  for(const k of['gloom','fog','snow'])if(Math.abs(goal[k]-wx[k])>.002){wx[k]+=(goal[k]-wx[k])*Math.min(1,dt*.9);swift=t+250;settle=30}else wx[k]=goal[k];
+  wx.snowing=goal.snowing;
+  // lightning: one soft swell of light at a time, never a strobe
+  if(wx.flash>0){wx.flash=Math.max(0,wx.flash-dt*1.3);swift=t+200}
+  else if(goal.storm&&!calm&&(boltIn-=dt)<0){wx.flash=rnd(.5,.9);boltIn=rnd(9,26)}
   off+=dt*blow*.045;sway+=dt*(.5+blow*1.3)*(blow>0);evo+=calm&&!blow?0:dt*(1+blow*4);if(blow)settle=30;
   // wrap long-running values so detail stays sharp after days open; the cloud ones loop without a seam
   off%=20;evo%=4000;sway%=4000;clock%=4000;
-  if(dirty){upload();swift=t+250}
+  if(dirty||morph>0){ease(dt);upload();swift=t+250;settle=30}
   soaked+=dt;if(first||soaked>.1){soak(soaked);soaked=0}
   for(const i of[0,1])cam[i]+=(aim[i]-cam[i])*Math.min(1,dt*2.5);
   const S=light(hour);visit(dt,S);const a=frame&1,b=1-a,ph=PHASE[frame&3];
   if(Math.abs(hour-wasHour)>.002)swift=t+250;wasHour=hour;
-  if(moonPick!==wasMoon){wasMoon=moonPick;swift=t+400}
+  if(moonNow()!==wasMoon){wasMoon=moonNow();swift=t+400}
   const quickly=t<swift||Math.hypot(aim[0]-cam[0],aim[1]-cam[1])>.04;
   // clouds move in whole texels so the woven picture stays crisp; the scene pass adds the remainder
   const texel=asp/cw,at0=Math.round(off/texel),shift=at0-slid;slid=at0;
@@ -919,7 +1083,7 @@ function tick(t){
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindTexture(gl.TEXTURE_2D,T2[a]);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.useProgram(B.p);
   gl.uniform1i(B.u.uMap,0);gl.uniform1i(B.u.uGround,3);gl.uniform1i(B.u.uCloud,1);
-  set(B,{uRes:[cv.width,cv.height],uTop:S.top,uHor:S.hor,uDisc:[...S.disc,0],uMoon:[...S.moon,0],uLight:S.L,uHi:S.hi,uT:clock,uAsp:asp,uH:hz,uNight:S.night,uDay:S.day,uOff:off,uWind:blow,uSway:sway,uPhaseM:S.phase,uSlip:off-at0*texel,uScene:scene,uBirds:flock?flock.b.length:0,uStar:streak,uStarA:star?star.a:0});
+  set(B,{uRes:[cv.width,cv.height],uTop:S.top,uHor:S.hor,uDisc:[...S.disc,0],uMoon:[...S.moon,0],uLight:S.L,uHi:S.hi,uT:clock,uAsp:asp,uH:hz,uNight:S.night,uDay:S.day,uOff:off,uWind:blow,uSway:sway,uSnow:wx.snow,uSnowing:wx.snowing,uFog:wx.fog,uVeil:wx.gloom,uPhaseM:S.phase,uSlip:off-at0*texel,uScene:scene,uBirds:flock?flock.b.length:0,uStar:streak,uStarA:star?star.a:0});
   if(flock)gl.uniform4fv(B.u['uBird[0]'],birdData);
   gl.drawArrays(gl.TRIANGLES,0,3);
   stopTimer();

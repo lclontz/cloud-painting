@@ -6,13 +6,13 @@ A sky you paint with clouds. Going over the same spot makes a cloud deeper and d
 
 Open `index.html` in a current version of Chrome, Edge, Firefox or Safari. There is nothing to install or build. It needs WebGL 2, and runs best with hardware acceleration turned on in the browser.
 
-The only thing loaded from the network is the Gabarito font. Without it, the page uses a system font.
+The page loads the Gabarito font from Google Fonts and falls back to a system font without it. If you turn on real weather or search for a city, it also contacts [Open-Meteo](https://open-meteo.com/), sending the city's rough position or your search. Nothing else uses the network.
 
 ## What's in it
 
 - **Brushes:** Puff builds billowy cloud, Wisp paints thin streaks, and Clear wipes cloud away.
 - **Time of day:** dawn mist, noon billows, sunset streaks and moonlight. Play runs a full day in under a minute.
-- **Live:** follows the real sun, using the main city of your time zone to work out sunrise and sunset.
+- **Live:** follows the real sun, moon and, if you turn it on, the weather. It uses the main city of your time zone unless you choose another. Your painting is set aside while real weather is showing, and comes back afterwards.
 - **Moon:** pick any of eight phases, or match the real moon.
 - **Scenes:** sea with a lighthouse, forest, meadow, and beach with a palm.
 - **Rain:** ripples the water, shakes the trees, pits the sand and brings up flowers in the meadow.
