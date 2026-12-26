@@ -374,18 +374,42 @@ vec3 meadow(vec3 c,vec2 P){
   if(uNight>.2&&P.y<uH+.05){ // fireflies
     vec2 g=P*vec2(9.,11.),id=floor(g);float a=h2(id+4.);
     vec2 v=fract(g)-.5-.28*vec2(sin(uT*.5+a*40.),cos(uT*.37+a*70.));
-    c+=step(.45,a)*vec3(.75,.9,.25)*uNight*(1.-G.b)*.0011/(dot(v,v)+.0009)*smoothstep(.5,.2,length(v))*pow(.5+.5*sin(uT*1.1+a*90.),3.);
+    c+=step(.45,a)*vec3(.75,.9,.25)*uNight*(1.-G.b)*.0011/(dot(v,v)+.0009)*smoothstep(.21,.04,length(v))*smoothstep(uH+.05,uH+.02,P.y)*pow(.5+.5*sin(uT*1.1+a*90.),3.);
+  }
+  return c;
+}
+// Grass growing up in front of the oak's roots, coloured like the meadow row it stands in
+vec3 tufts(vec3 c,vec2 P,float ox,float base){
+  float dx=abs(P.x-ox);if(dx>.075||P.y>base+.04||P.y<base-.03)return c;
+  float px=1./uRes.y,sh=shade(P.x),near=smoothstep(.07,.012,dx);vec3 G=gnd(P.x);
+  for(int i=0;i<4;i++){
+    float f=float(i)/3.,w=.0036+.0008*f,h=(.0125+.004*f)*mix(.7,1.,near);
+    float y0=base+.001-.011*f+.004*(vn(vec2(P.x*38.+float(i)*5.,6.))-.5);
+    float t=(P.y-y0)/h;if(t<0.||t>1.1)continue;
+    float gust=vn(vec2(P.x*3.2-uSway*.75,.7)),lean=uWind*(gust*1.05+.12*sin(uSway*3.+P.x*20.))+G.b*.16*sin(uT*13.+P.x*70.);
+    float x=P.x-lean*h*.75*t*t,id=floor(x/w),a=h2(vec2(id,float(i)+40.)),u=abs(fract(x/w)-.5)*2.;
+    float top=(.45+.55*a)*(1.-pow(u,1.6)*.8);
+    vec3 alb=mix(vec3(.10,.19,.045),vec3(.26,.36,.09),clamp(vn(vec2(P.x*4.,.9))*.8+a*.3,0.,1.));
+    alb=mix(alb,vec3(.09,.25,.05),G.g*.6)*mix(1.,.74,G.r);alb=mix(alb,WHITE,uSnow*.86);
+    vec3 k=alb*(uHi*.8+uLight*.4*sh)*mix(.62,1.15,clamp(t/max(top,.1),0.,1.))*(1.+gust*uWind*.4);
+    k=mix(k*mix(1.,.66,near),uHor*.7+uTop*.1,.17); // the crown's shade, then the same haze as the meadow
+    c=mix(c,k,smoothstep(px/h,-px/h,t-top)*smoothstep(0.,.3,t)*smoothstep(0.,.6,near));
   }
   return c;
 }
 vec3 oak(vec3 c,vec2 P){
   float px=1./uRes.y,ox=uAsp*.5-min(.3,uAsp*.24),z=.8;vec3 G=gnd(ox);
-  float base=uH-.035;vec2 q=(P-vec2(ox,base))/z;px/=z;
-  if(q.y<-.02||q.y>.42||abs(q.x)>.3)return c;
+  float base=uH-.035;
+  // the ground darkens under the crown, most of all around the roots
+  vec2 e=(P-vec2(ox,base-.004))/vec2(.17,.02);
+  if(P.y<uH-.004)c*=1.-(.34*max(uDay*(1.-uVeil),.35)*smoothstep(1.,.25,length(e))+.3*smoothstep(1.,.2,length(e*vec2(3.2,2.))));
+  vec2 q=(P-vec2(ox,base))/z;px/=z;
+  if(q.y<-.05||q.y>.42||abs(q.x)>.3)return c;
   q.x-=(uWind*(.012*sin(uSway*1.3)+.01)+G.b*.0012*sin(uT*15.+P.y*60.))*smoothstep(.05,.35,q.y);
   vec3 lt=uHi*.8+uLight*.34;float sd=sign((uDay>uNight?uDisc.x:uMoon.x)-ox);
-  float tr=abs(q.x+.006*sin(q.y*30.))-.012-.02*exp(-q.y*42.)-.02*smoothstep(.09,.2,q.y);
-  c=mix(c,vec3(.10,.07,.05)*lt*(1.+sd*q.x*18.),smoothstep(px,-px,tr)*step(-.004,q.y)*step(q.y,.2));
+  float tr=abs(q.x+.006*sin(q.y*30.))-.012-.028*exp(-max(q.y,0.)*34.)*(.8+.35*sin(q.x*150.+1.))-.02*smoothstep(.09,.2,q.y);
+  c=mix(c,vec3(.10,.07,.05)*lt*(1.+sd*q.x*18.),smoothstep(px,-px,tr)*step(-.006,q.y)*step(q.y,.2));
+  c=tufts(c,P,ox,base);
   float n=vn(q*34.+uWind*.5*sin(uSway*1.9+q.y*12.))*.6+vn(q*85.)*.4,dm=9.,lit=0.;
   for(int i=0;i<9;i++){float f=float(i);
     vec2 o=vec2(sin(f*2.4)*.105*(1.-f*.035),.2+.075*cos(f*2.4)*.9+f*.004);
