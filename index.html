@@ -286,14 +286,14 @@ float splash(vec2 P,float amt){
   vec2 g=P*vec2(150.,120.),id=floor(g);float n=floor(uT*7.+h2(id)*7.);
   return smoothstep(.34,.1,length(fract(g)-.5))*step(1.-amt*.075,h2(id+n*.73));
 }
-float cover=0.; // how much of this pixel is land or water, which clouds pass behind
+float cover=0.; // how much of this pixel is trees, grass or water, which clouds pass behind
 vec3 hills(vec3 c,vec2 P,vec3 alb,float hgt){
   if(P.y<uH-.06)cover=1.;
   if(P.y<uH-.06||P.y>uH+hgt*1.25)return c;
   for(int i=0;i<2;i++){float f=float(i);
     float y=uH+hgt*(1.-f*.55)*(.45+.75*vn(vec2(P.x*(2.3+f*1.8)+f*9.+3.,f)));
     vec3 k=mix(mix(alb,WHITE,uSnow*.85)*(uHi+uLight*.3)*shade(P.x),uHor*.8+uTop*.12,.72-f*.24);
-    float on=smoothstep(1.5,-1.5,(P.y-y)*uRes.y);c=mix(c,k,on);cover=max(cover,on);}
+    c=mix(c,k,smoothstep(1.5,-1.5,(P.y-y)*uRes.y));} // the hills are far off, so clouds pass in front of them
   return c;
 }
 vec3 forest(vec3 c,vec2 P){
@@ -650,8 +650,8 @@ function ease(dt){
   morph-=dt;const q=morph<=0?1:1-Math.exp(-dt*1.7);
   for(let i=0;i<W*H;i++){showP[i]+=(puff[i]-showP[i])*q;showW[i]+=(wisp[i]-showW[i])*q}
 }
-// Where the visible sky starts: the horizon, or roughly the hilltops in the forest and meadow
-const skyline=()=>hz+(scene===1||scene===2?.055:0);
+// The lowest a cloud can be seen: the horizon, or the far treetops in the forest
+const skyline=()=>hz+(scene===1?.02:0);
 function upload(){
   const from=skyline()*H;
   // rain: heavy cloud wets everything beneath it
