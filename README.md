@@ -31,6 +31,12 @@ Your sky and settings are saved in your browser.
 | `Ctrl`/`Cmd` + `Z` | Undo |
 | `H` | Hide or show the controls |
 
+## Windows app
+
+`windows/` wraps the same page in a small Windows program that needs no installing. With [Go](https://go.dev/) installed, run `windows/build.sh` to make `CloudPainting.exe`. It draws with Microsoft Edge WebView2, which comes with Windows 11 and most Windows 10 PCs.
+
+`F11` switches full screen on and off. The painting is kept in `%LocalAppData%\Cloud painting`.
+
 ## How it works
 
 Everything is in `index.html`, drawn by three WebGL shaders:
