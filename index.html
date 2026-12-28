@@ -1026,16 +1026,20 @@ function callFlock(){
     const arm=Math.ceil(i/2)*(i%2?1:-1);
     b.push({dx:gull?-i*rnd(.09,.2):vee?-Math.abs(arm)*.042:-rnd(0,.34),dy:gull?rnd(-.09,.09):vee?arm*.02+rnd(-.004,.004):rnd(-.075,.075),
       size:gull?rnd(.024,.036):rnd(.0105,.014),beat:gull?rnd(6.5,8):rnd(11,14),ph:rnd(0,6.28),wander:vee?.003:gull?.02:.013})}
-  flock={dir,gull,b,t:0,x:-dir*(asp/2+.06),y:rnd(low,Math.max(low+.05,.84)),climb:rnd(-.05,.07),speed:gull?rnd(.07,.11):rnd(.085,.12)};
+  flock={dir,gull,b,t:0,run:0,flap:0,x:-dir*(asp/2+.06),y:rnd(low,Math.max(low+.05,.84)),climb:rnd(-.05,.07),speed:gull?rnd(.07,.11):rnd(.085,.12)};
 }
 function visit(dt,S){
   if(calm)return;
-  if(flock){const f=flock;f.t+=dt;const run=f.speed*f.t;let seen=false;
+  if(flock){const f=flock;f.t+=dt;let seen=false;
+    // the wind blows to the right: it carries birds going that way and holds back the ones going left,
+    // who flap harder and glide less for it
+    const push=f.dir*blow,head=Math.max(0,-push),tail=Math.max(0,push);
+    f.run+=dt*f.speed*(1+tail*.9-head*.7);f.flap+=dt*(1+head*.45-tail*.15);const run=f.run;
     f.b.forEach((b,i)=>{
-      const x=f.x+f.dir*(run+b.dx+Math.sin(f.t*.5+b.ph)*b.wander),y=f.y+b.dy+f.climb*run+Math.sin(f.t*.7+b.ph)*b.wander;
+      const x=f.x+f.dir*(run+b.dx+Math.sin(f.t*.5+b.ph)*b.wander),y=f.y+b.dy+f.climb*run+Math.sin(f.t*.7+b.ph)*b.wander*(1+head*.6);
       // gulls beat a few times, then hold their wings out and glide
-      const work=f.gull?sm(-.1,.35,Math.sin(f.t*.8+b.ph)):sm(-.95,-.6,Math.sin(f.t*.9+b.ph));
-      birdData.set([x,y,b.size*f.dir,mix(.12+.05*Math.sin(f.t+b.ph),Math.sin(f.t*b.beat+b.ph),work)],i*4);
+      const work=f.gull?sm(-.1,.35,Math.sin(f.t*.8+b.ph)+head*.9-tail*.45):sm(-.95,-.6,Math.sin(f.t*.9+b.ph)+head-tail*.35);
+      birdData.set([x,y,b.size*f.dir,mix(.12+.05*Math.sin(f.t+b.ph),Math.sin(f.flap*b.beat+b.ph),work)],i*4);
       if(x*f.dir<asp/2+.06)seen=true});
     if(!seen){flock=null;birdIn=rnd(22,65)}
   }else if(S.day>.45&&!goal.storm&&wx.fog<.5&&(birdIn-=dt)<0)callFlock();

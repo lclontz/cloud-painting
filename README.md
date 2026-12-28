@@ -16,7 +16,7 @@ The page loads the Gabarito font from Google Fonts and falls back to a system fo
 - **Moon:** pick any of eight phases, or match the real moon.
 - **Scenes:** sea with a lighthouse, forest, meadow, and beach with a palm.
 - **Rain:** ripples the water, shakes the trees, pits the sand and brings up flowers in the meadow.
-- **Wind:** drifts the clouds and moves the trees, grass and waves.
+- **Wind:** drifts the clouds and moves the trees, grass and waves. Birds speed up with it behind them and slow down flying into it.
 - **Visitors:** gulls and flocks by day, shooting stars at night.
 
 Your sky and settings are saved in your browser.
