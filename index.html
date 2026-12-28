@@ -121,7 +121,7 @@ void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-
 precision highp float;precision highp sampler3D;
 uniform sampler2D uMap;uniform sampler3D uN;
 uniform vec2 uRes,uCam,uPhase;uniform vec3 uSun,uLight,uHi,uLo;
-uniform float uOff,uT,uFrame,uAsp,uMist,uPuff,uStreak;
+uniform float uH,uOff,uT,uFrame,uAsp,uMist,uPuff,uStreak;
 out vec4 o;
 const float ZM=.36,D=2.3;
 vec2 muv(vec2 p){return vec2(p.x/2.5+.5,p.y);}
@@ -152,7 +152,7 @@ void main(){
   vec2 fc=floor(gl_FragCoord.xy)*2.+uPhase+.5,uv=fc/uRes,P=vec2((uv.x-.5)*uAsp,uv.y);
   vec4 near=textureLod(uMap,muv(P-vec2(uOff,0)),5.);
   vec4 cur=vec4(0);
-  if(near.r+near.b>.0015){
+  if(near.r+near.b>.0015&&P.y>uH-.04){
     float j=fract(52.9829189*fract(dot(fc+5.588238*mod(uFrame,64.),vec2(.06711056,.00583715))));
     const int N=46;float dz=2.*ZM/float(N);
     float T=1.;vec3 C=vec3(0);
@@ -286,12 +286,14 @@ float splash(vec2 P,float amt){
   vec2 g=P*vec2(150.,120.),id=floor(g);float n=floor(uT*7.+h2(id)*7.);
   return smoothstep(.34,.1,length(fract(g)-.5))*step(1.-amt*.075,h2(id+n*.73));
 }
+float cover=0.; // how much of this pixel is land or water, which clouds pass behind
 vec3 hills(vec3 c,vec2 P,vec3 alb,float hgt){
+  if(P.y<uH-.06)cover=1.;
   if(P.y<uH-.06||P.y>uH+hgt*1.25)return c;
   for(int i=0;i<2;i++){float f=float(i);
     float y=uH+hgt*(1.-f*.55)*(.45+.75*vn(vec2(P.x*(2.3+f*1.8)+f*9.+3.,f)));
     vec3 k=mix(mix(alb,WHITE,uSnow*.85)*(uHi+uLight*.3)*shade(P.x),uHor*.8+uTop*.12,.72-f*.24);
-    c=mix(c,k,smoothstep(1.5,-1.5,(P.y-y)*uRes.y));}
+    float on=smoothstep(1.5,-1.5,(P.y-y)*uRes.y);c=mix(c,k,on);cover=max(cover,on);}
   return c;
 }
 vec3 forest(vec3 c,vec2 P){
@@ -330,7 +332,7 @@ vec3 forest(vec3 c,vec2 P){
     k+=uLight*.035*G.r*smoothstep(.72,.95,lf)*sh;
     k+=(uHi*.55+uLight*.08)*splash(P+float(i)*.37,G.b)*(.5+f);
     k=mix(k,uHor*.72+uTop*.1,.55*(1.-f)*(1.-f));
-    c=mix(c,k,hit);
+    c=mix(c,k,hit);cover=max(cover,hit);
   }
   return c;
 }
@@ -357,7 +359,7 @@ vec3 meadow(vec3 c,vec2 P){
     vec3 k=alb*lt*mix(.5,1.2,clamp(t/max(top,.1),0.,1.))*(1.+gust*uWind*.4);
     k+=(uHi*.55+uLight*.08)*splash(P+float(i)*.31,G.b)*(.4+f*.6);
     k=mix(k,uHor*.7+uTop*.1,.4*pow(1.-f,3.));
-    c=mix(c,k,hit);
+    c=mix(c,k,hit);cover=max(cover,hit);
     if(t<0.)continue;
     // flowers open where it has rained
     float fw=h*.62,fi=floor(x/fw),fa=h2(vec2(fi+31.,float(i)+5.)),fb=h2(vec2(fi,float(i)+17.));
@@ -560,7 +562,8 @@ void main(){
     c+=bow*rn*uDay*.42*(uLight*.4+.3)*smoothstep(1.35,.8,uDisc.y)*(1.-uVeil);
     }
   }
-  vec4 k=cl(P);
+  if(uScene<.5||beach)cover=smoothstep(uH+px,uH-px,P.y);
+  vec4 k=cl(P)*(1.-cover);
   c=c*(1.-k.a)+k.rgb;
   if(!beach)c=birds(c,P);
   if(beach){c=shore(c,P);c=birds(c,P);c=palm(c,P);}else if(uScene>1.5)c=oak(c,P);
@@ -647,10 +650,13 @@ function ease(dt){
   morph-=dt;const q=morph<=0?1:1-Math.exp(-dt*1.7);
   for(let i=0;i<W*H;i++){showP[i]+=(puff[i]-showP[i])*q;showW[i]+=(wisp[i]-showW[i])*q}
 }
+// Where the visible sky starts: the horizon, or roughly the hilltops in the forest and meadow
+const skyline=()=>hz+(scene===1||scene===2?.055:0);
 function upload(){
+  const from=skyline()*H;
   // rain: heavy cloud wets everything beneath it
   for(let i=0;i<W;i++){let g=0;
-    for(let j=H-1;j>=0;j--){const k=j*W+i,hv=sm(.8,.985,showP[k])*.95;
+    for(let j=H-1;j>=0;j--){const k=j*W+i,hv=j<from?0:sm(.8,.985,showP[k])*.95;
       g=hv>g?mix(g,hv,.12):g*.9985;const o=k*4;
       px[o]=showP[k]*255;px[o+1]=g*255;px[o+2]=showW[k]*255;px[o+3]=255}}
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,map);
@@ -840,7 +846,7 @@ function resize(){
     if(f16)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,x,y,0,gl.RGBA,gl.HALF_FLOAT,null);
     else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,x,y,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0)});
-  fresh=1;
+  fresh=1;dirty=true;
 }
 addEventListener('resize',()=>{resize();wake()});
 
@@ -857,6 +863,7 @@ const up=e=>{if(e.pointerId!==ptr)return;ptr=null;save();if(e.pointerType!=='mou
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('pointerleave',()=>{if(ptr===null)ring.style.opacity=0});
 function stroke(dt){
+  if(tool<2&&at[1]+size*.006<skyline()){last=at;return} // the brush is wholly behind the horizon
   const r=size*.01,dx=at[0]-last[0],dy=at[1]-last[1],L=Math.hypot(dx,dy),n=Math.min(40,Math.ceil(L/(r*.3)));
   if(n)for(let i=1;i<=n;i++)touch(last[0]-off+dx*i/n,last[1]+dy*i/n,r,tool,.13);
   else touch(at[0]-off,at[1],r,tool,Math.min(.3,dt*2.2));
@@ -864,7 +871,7 @@ function stroke(dt){
 }
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>pickTool(+b.dataset.t));
 $('size').value=size;$('size').oninput=e=>{size=+e.target.value;save()};
-const pickScene=v=>{scene=v;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===v))};
+const pickScene=v=>{scene=v;dirty=true;document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===v))};
 pickScene(scene);document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{pickScene(+b.dataset.s);flock=null;birdIn=rnd(4,12);save();wake()});
 $('wind').value=wind;$('wind').oninput=e=>{wind=+e.target.value;save();wake()};
 $('undo').onclick=()=>{undo();wake()};
@@ -1101,7 +1108,7 @@ function tick(t){
   gl.bindFramebuffer(gl.FRAMEBUFFER,lowF);gl.viewport(0,0,lw,lh);gl.useProgram(A.p);
   gl.uniform1i(A.u.uMap,0);gl.uniform1i(A.u.uN,2);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T2[b]);
-  set(A,{uRes:[cw,ch],uPhase:ph,uCam:cam,uSun:S.sun,uLight:S.L,uHi:S.hi,uLo:S.lo,uOff:at0*texel,uT:evo,uFrame:frame,uAsp:asp,uMist:S.mist,uPuff:S.puffy,uStreak:S.streak});
+  set(A,{uH:hz,uRes:[cw,ch],uPhase:ph,uCam:cam,uSun:S.sun,uLight:S.L,uHi:S.hi,uLo:S.lo,uOff:at0*texel,uT:evo,uFrame:frame,uAsp:asp,uMist:S.mist,uPuff:S.puffy,uStreak:S.streak});
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,lowT);gl.activeTexture(gl.TEXTURE1);
   gl.bindFramebuffer(gl.FRAMEBUFFER,FB[a]);gl.viewport(0,0,cw,ch);gl.useProgram(M.p);
