@@ -1,4 +1,4 @@
-# Cloud painting
+# Cloud Painting
 
 A sky you paint with clouds. Going over the same spot makes a cloud deeper and denser until it rains, and the whole painting changes with the time of day.
 

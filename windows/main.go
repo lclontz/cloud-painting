@@ -1,6 +1,6 @@
 //go:build windows
 
-// Cloud painting for Windows: the game's single page in its own window, drawn by
+// Cloud Painting for Windows: the game's single page in its own window, drawn by
 // the WebView2 engine that comes with Windows.
 package main
 
@@ -21,7 +21,7 @@ import (
 var page []byte
 
 const (
-	title      = "Cloud painting"
+	title      = "Cloud Painting"
 	runtimeURL = "https://developer.microsoft.com/microsoft-edge/webview2/#download-section"
 	// Runs in the page: F11 and links are handed to the program.
 	bridge = `addEventListener('keydown',e=>{if(e.key==='F11'){e.preventDefault();if(!e.repeat)appFullscreen(true)}else if(e.key==='Escape')appFullscreen(false)},true);
@@ -149,7 +149,7 @@ func main() {
 		},
 	})
 	if w == nil {
-		if ask("Cloud painting needs Microsoft Edge WebView2, which comes with Windows 11 and most Windows 10 PCs but could not be started here.\n\nOpen Microsoft's download page?") {
+		if ask("Cloud Painting needs Microsoft Edge WebView2, which comes with Windows 11 and most Windows 10 PCs but could not be started here.\n\nOpen Microsoft's download page?") {
 			open(runtimeURL)
 		}
 		os.Exit(1)
